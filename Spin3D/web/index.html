@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>Перекрёсток · SPIN 3D</title><link rel="stylesheet" href="ui.css">
+</head><body>
+<header><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#52dec9" stroke-width="3.5" stroke-linecap="round"><path d="M4 13H13V4M23 4V13H32M32 23H23V32M13 32V23H4"/><circle cx="18" cy="18" r="2" fill="#52dec9" stroke="none"/></svg>Перекрёсток</div>
+<span class="file">new2_traffic3_45_30_5.pml</span><div class="spacer"></div><span id="status">Подключение</span>
+<button id="help" class="icon" title="О визуализации">?</button></header>
+<main><section id="stage">
+<div id="world"></div>
+<div class="tools glass"><button class="active" id="orbit">3D</button><button id="top" title="Вид сверху">Сверху</button><i></i><button id="paths" class="active"><svg viewBox="0 0 24 24"><path d="M4 18c0-11 16-2 16-12m-5 2 5-3 2 5"/><circle cx="4" cy="19" r="2"/></svg>Пути</button></div>
+<div class="zoomer glass"><button id="plus" title="Приблизить">+</button><button id="minus" title="Отдалить">−</button><button id="home" title="Исходный ракурс"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<div id="warn" hidden></div>
+<div class="controls glass">
+<button id="reset" title="С начала с тем же seed"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.6 8.6 0 1 1 1 7"/></svg></button>
+<button id="back" title="Шаг назад (←)"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 9 12l10 7Z"/></svg></button>
+<button id="play" title="Пуск или пауза (пробел)" disabled>▶</button>
+<button id="next" title="Шаг вперёд (→)"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7Z"/></svg></button>
+<i></i><div class="step">Шаг <b id="num">—</b></div>
+<select id="speed" title="Скорость воспроизведения"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="10">10×</option></select>
+<button id="seed" title="Выбрать другой запуск SPIN">Seed 1</button></div>
+<div id="problem" hidden><p></p><button id="retry">Подключиться снова</button></div>
+</section>
+<aside>
+<section class="panel"><div class="sectiontitle"><h2>Направления</h2><span id="total"></span></div>
+<div class="flow hint"><span>Путь</span><span>Сигнал</span><span>Датчик</span><span>Проездов</span></div>
+<div id="lanes"></div></section>
+<section class="panel"><div class="sectiontitle"><h2>Зоны пересечения</h2></div>
+<div id="zones"></div>
+<div class="locks"><span>Замок 45 <b id="lock"></b></span><span>Резерв WD <b id="reserve"></b></span><span>Приоритет <b id="turn"></b></span></div>
+<label><input id="halt" type="checkbox"> Пауза при конфликте</label>
+</section>
+<section class="panel trace"><div class="sectiontitle"><h2>Трасса SPIN</h2><button id="show" title="Данные текущего шага">Детали ↗</button></div>
+<div id="events"></div></section>
+</aside></main>
+<dialog id="modal"><form method="dialog"><button class="close" title="Закрыть">×</button></form><div id="body"></div></dialog>
+<script type="module" src="app.js"></script></body></html>

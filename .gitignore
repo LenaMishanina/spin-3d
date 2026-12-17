@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.trail
+pan.*
+pan_in
+*.exe
+.DS_Store
