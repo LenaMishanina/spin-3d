@@ -1,4 +1,6 @@
 import {createScene,names,colors,pairs,zones,protectedPair} from './scene.js';
+const online=document.documentElement.hasAttribute('data-wasm');
+let nextBatch;
 const $=id=>document.getElementById(id);
 let view,id='',seed=1,pid=0,frames=[],idx=-1,playing=false,time=0,busy=false,gen=0,focus=-1,ready=false;
 const origin='new2_traffic3_45_30_5.pml', descriptions=['Запад → диагональ','Диагональ → север','Север → юг','Диагональ → восток','Запад → восток'];
@@ -19,7 +21,7 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&g
 function banner(){
  if(!ready)return;
  $('status').textContent=playing?'SPIN · Симуляция':'SPIN · Пауза';
- $('status').title='spin.exe  ·  PID '+pid;
+ $('status').title=online?'SPIN 6.5.3 · WebAssembly':'spin.exe  ·  PID '+pid;
  $('status').classList.toggle('paused',!playing);
  $('play').textContent=playing?'Ⅱ':'▶';
  $('play').setAttribute('aria-label',playing?'Пауза':'Продолжить');
@@ -82,6 +84,17 @@ function refresh(){
  $('events').innerHTML=frames.slice(Math.max(0,idx-5),idx+1).reverse().map(v=>'<div class="row"><code>'+v.step+'</code><b style="color:'+(colors[v.lane]||'#fff')+'">'+(names[v.lane]||'init')+'</b>'+v.msg+'</div>').join('');
 }
 async function request(path,data){
+ if(online){
+  if(path==='start'){
+   const token=gen;
+   const {simulate}=await import('./wasm.js');
+   const batch=await simulate(data.seed);
+   if(token!==gen)return {};
+   nextBatch=batch;
+  }
+  if(path!=='start'&&path!=='read')return {};
+  return {model:origin,id:'',pid:0,frames:nextBatch()};
+ }
  const r=await fetch('/'+path,{method:'POST',body:JSON.stringify(data),headers:{'Content-Type':'application/json'}});
  const v=await r.json();if(!r.ok)throw Error(v.error||'Ошибка запуска SPIN');return v
 }
@@ -145,10 +158,10 @@ $('plus').onclick=()=>view.magnify(1.15);$('minus').onclick=()=>view.magnify(.87
 function modal(html){
  setPlaying(false);$('body').innerHTML=html;$('modal').showModal()
 }
-$('help').onclick=()=>modal('<h2>Как читать сцену</h2><p>SPIN запускает '+origin+'. На экране показаны последовательные шаги после init. События читаются из потока spin.exe -p -g. Для плавности используется небольшой буфер.</p><p>Голубая рамка — активный датчик. На зелёный машина ждёт сообщения passing, после которого проезжает перекрёсток. Счётчик увеличивается при сбросе датчика. Координаты и длительность движения условны.</p><p>Нажмите на маршрут или номер зоны, чтобы выделить пути. Красная зона означает одновременный зелёный для заданной пары, а не физическое столкновение. Замок защищает WD и DN друг от друга и от NS. Резерв WD дополнительно блокирует новый зелёный DE. Две метки WD–NS относятся к одной паре.</p><p>Вращайте сцену мышью, меняйте масштаб колесом. Пробел — пауза, стрелки — по одному шагу SPIN. Seed задаёт последовательность симуляции. Кнопка ↻ возвращает к концу init.</p>');
+$('help').onclick=()=>modal('<h2>Как читать сцену</h2><p>SPIN запускает '+origin+'. На экране показаны последовательные шаги после init. '+(online?'SPIN 6.5.3 выполняет модель прямо в браузере через WebAssembly.':'События читаются из потока spin.exe -p -g.')+' Для плавности используется небольшой буфер.</p><p>Голубая рамка — активный датчик. На зелёный машина ждёт сообщения passing, после которого проезжает перекрёсток. Счётчик увеличивается при сбросе датчика. Координаты и длительность движения условны.</p><p>Нажмите на маршрут или номер зоны, чтобы выделить пути. Красная зона означает одновременный зелёный для заданной пары, а не физическое столкновение. Замок защищает WD и DN друг от друга и от NS. Резерв WD дополнительно блокирует новый зелёный DE. Две метки WD–NS относятся к одной паре.</p><p>Вращайте сцену мышью, меняйте масштаб колесом. Пробел — пауза, стрелки — по одному шагу SPIN. Seed задаёт последовательность симуляции. Кнопка ↻ возвращает к концу init.</p>');
 $('show').onclick=()=>{
  if(!ready)return;const f=frames[idx];
- modal('<h2>Шаг '+f.step+' · '+f.proc+'</h2><p>spin.exe -p -g -n'+seed+' '+origin+'<br>PID '+pid+(f.line?' · строка '+f.line:'')+'</p><pre>'+esc(f.cmd)+'</pre><pre>     LIGHT   SENSE    Проездов\n'+names.map((l,i)=>l+'   '+(f.light[i]?'GREEN':'RED  ')+'     '+f.sense[i]+'         '+f.count[i]).join('\n')+'\n\nZONE45_LOCK = '+Number(f.owner>=0)+'\nWD_RESERVED = '+f.reserved+'\nTURN45 = '+f.turn+' ('+names[f.turn]+')\npassage_parity = '+f.parity+'</pre><p>Шаги читаются из трассы текущей симуляции. Счётчик проездов вычисляется по переходам SENSE из 1 в 0.</p>')
+ modal('<h2>Шаг '+f.step+' · '+f.proc+'</h2><p>'+(online?'SPIN 6.5.3 · WebAssembly · Seed ':'spin.exe -p -g -n')+seed+' '+origin+(online?'<br>Браузер':'<br>PID '+pid)+(f.line?' · строка '+f.line:'')+'</p><pre>'+esc(f.cmd)+'</pre><pre>     LIGHT   SENSE    Проездов\n'+names.map((l,i)=>l+'   '+(f.light[i]?'GREEN':'RED  ')+'     '+f.sense[i]+'         '+f.count[i]).join('\n')+'\n\nZONE45_LOCK = '+Number(f.owner>=0)+'\nWD_RESERVED = '+f.reserved+'\nTURN45 = '+f.turn+' ('+names[f.turn]+')\npassage_parity = '+f.parity+'</pre><p>Шаги читаются из трассы текущей симуляции. Счётчик проездов вычисляется по переходам SENSE из 1 в 0.</p>')
 };
 $('seed').onclick=()=>{
  modal('<h2>Новый запуск SPIN</h2><p>Одинаковое начальное число (seed) воспроизводит тот же сценарий при той же модели и версии SPIN.</p><form id="choose"><input id="value" aria-label="Seed" type="number" min="1" max="2147483646" required value="'+seed+'"><button class="primary">Запустить</button> <button type="button" id="random">Случайное число</button></form>');

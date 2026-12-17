@@ -123,7 +123,10 @@ class Handler(BaseHTTPRequestHandler):
         name=self.path.split('?')[0][1:] or 'index.html'
         if name not in ('index.html','ui.css','app.js','scene.js','three.module.min.js','LICENSE'):
             return self.send_error(404)
-        self.reply((ROOT/name).read_bytes(),{'html':'text/html','css':'text/css','js':'text/javascript'}.get(name.split('.')[-1],'text/plain'))
+        body=(ROOT/name).read_bytes()
+        if name=='index.html':
+            body=body.replace(b' data-wasm',b'',1)
+        self.reply(body,{'html':'text/html','css':'text/css','js':'text/javascript'}.get(name.split('.')[-1],'text/plain'))
     def do_POST(self):
         if self.headers.get('Origin')!=url or self.headers.get('Host')!=url[7:]:
             return self.send_error(403)
